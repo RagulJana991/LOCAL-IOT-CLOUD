@@ -1,0 +1,333 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+
+/* -------------------------------------------------------------
+ * ENTERPRISE HYBRID DESIGN SYSTEM: Inter + IBM Plex Mono
+ * ------------------------------------------------------------- */
+:root {
+  /* Brand */
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --accent: #06B6D4;
+
+  /* Sidebar */
+  --sidebar-bg: #101828;
+  --sidebar-hover: #1D2939;
+  --sidebar-active: #253B64;
+
+  /* Workspace */
+  --workspace-bg: #F5F7FB;
+  --surface: #FFFFFF;
+  --surface-muted: #F8FAFC;
+  --border: #E4E7EC;
+
+  /* Text */
+  --text-primary: #101828;
+  --text-secondary: #667085;
+
+  /* Status */
+  --success: #16A34A;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --offline: #98A2B3;
+
+  /* Controlled Neon Accents */
+  --neon-blue: #3B82F6;
+  --neon-cyan: #00E5FF;
+  --neon-purple: #A855F7;
+  --neon-green: #39FF88;
+  --neon-pink: #FF4FD8;
+  --neon-red: #FF4545;
+
+  /* Typography */
+  --font-main: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: var(--font-main);
+  --font-heading: var(--font-main);
+  --font-mono: 'IBM Plex Mono', monospace;
+
+  /* Layout */
+  --sidebar-width: 250px;
+  --sidebar-collapsed-width: 72px;
+  --header-height: 64px;
+  --card-radius: 12px;
+  --card-padding: 20px;
+  --control-radius: 8px;
+  --dialog-radius: 14px;
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --card-shadow-hover: 0 4px 12px rgba(16, 24, 40, 0.08);
+}
+
+[data-theme="dark"] {
+  --workspace-bg: #0B1120;
+  --surface: #111827;
+  --surface-muted: #1E293B;
+  --border: #1F2937;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --primary: #3B82F6;
+  --primary-hover: #2563EB;
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --card-shadow-hover: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+@layer base {
+  *, *:before, *:after {
+    box-sizing: border-box;
+  }
+
+  html, body, #root {
+    background-color: var(--workspace-bg);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+  }
+
+  body, #root {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+  }
+
+  h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.015em;
+  }
+
+  code, pre {
+    font-family: var(--font-mono);
+    font-weight: 400;
+  }
+
+  p, span, label {
+    color: inherit;
+  }
+
+  input[type="text"]:not(.header-search-input input):not(.MuiInputBase-input),
+  input[type="number"]:not(.MuiInputBase-input),
+  input[type="password"]:not(.MuiInputBase-input),
+  input[type="email"]:not(.MuiInputBase-input),
+  select:not(.MuiSelect-nativeInput),
+  textarea:not(.MuiInputBase-input) {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    font-weight: 400;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input[type="text"]:not(.header-search-input input):not(.MuiInputBase-input):focus,
+  input[type="number"]:not(.MuiInputBase-input):focus,
+  input[type="password"]:not(.MuiInputBase-input):focus,
+  input[type="email"]:not(.MuiInputBase-input):focus,
+  select:not(.MuiSelect-nativeInput):focus,
+  textarea:not(.MuiInputBase-input):focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  table th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: middle;
+    padding: 12px 16px;
+    text-align: left;
+    background-color: var(--surface-muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  table td {
+    vertical-align: middle;
+    padding: 14px 16px;
+    color: var(--text-primary);
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  table tbody tr:last-child td {
+    border-bottom: none;
+  }
+}
+
+@layer components {
+  .login-transparent {
+    background-color: transparent !important;
+  }
+
+  .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .font-kpi,
+  .font-sensor-value {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 30px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-technical,
+  .font-device-id {
+    font-family: var(--font-mono);
+    font-weight: 400;
+  }
+
+  .enterprise-card,
+  .neu-flat,
+  .neu-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--card-shadow);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .enterprise-card:hover,
+  .neu-card:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+
+  .enterprise-inset,
+  .neu-inset,
+  .neu-pressed {
+    background-color: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+  }
+
+  .neu-button {
+    background-color: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: var(--control-radius);
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .neu-button:hover {
+    background-color: var(--surface-muted);
+  }
+
+  .neu-button-primary {
+    background-color: var(--primary);
+    color: #FFFFFF;
+    border: 1px solid transparent;
+    border-radius: var(--control-radius);
+    font-weight: 500;
+  }
+
+  .neu-button-primary:hover {
+    background-color: var(--primary-hover);
+  }
+
+  .header-search-input,
+  .header-search-input input {
+    box-shadow: none !important;
+    background: transparent !important;
+    border: none !important;
+  }
+
+  /* -------------------------------------------------------------
+   * CONTROLLED NEON ACCENTS (Dark / Live / AI / Active States)
+   * ------------------------------------------------------------- */
+  .neon-blue {
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px rgba(0, 229, 255, 0.45);
+  }
+
+  .neon-card {
+    border: 1px solid #2563EB;
+    box-shadow: 0 0 12px rgba(37, 99, 235, 0.16);
+  }
+
+  .live-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--neon-green);
+    box-shadow: 0 0 8px var(--neon-green);
+    border-radius: 50%;
+    animation: liveNeonPulse 2s ease-in-out infinite;
+  }
+
+  .neon-chart {
+    filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.5));
+  }
+
+  .active-nav {
+    background: var(--sidebar-active);
+    border-left: 3px solid var(--neon-cyan);
+  }
+
+  .neon-ai-panel {
+    background-color: #101828;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.14), 0 4px 14px rgba(16, 24, 40, 0.18);
+  }
+
+  .neon-critical {
+    box-shadow: 0 0 12px rgba(255, 69, 69, 0.22);
+  }
+}
+
+@keyframes liveNeonPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+    box-shadow: 0 0 8px #39FF88;
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.12);
+    box-shadow: 0 0 12px #39FF88;
+  }
+}
+
+/* -------------------------------------------------------------
+ * CLEAN ENTERPRISE SCROLLBAR
+ * ------------------------------------------------------------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(102, 112, 133, 0.28);
+  border-radius: 6px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(102, 112, 133, 0.45);
+}
