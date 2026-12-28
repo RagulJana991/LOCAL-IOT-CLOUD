@@ -1,159 +1,100 @@
-# LocalIoTCloud – Backend
+# LocalIoTCloud backend
 
-FastAPI-based backend for the **LocalIoTCloud** platform — a self-hosted, multi-tenant IoT management system supporting device registration, real-time telemetry ingestion, rule-based alerting, dashboards, and more.
+[Project overview](../README.md) · [Architecture and progress](../docs/README.md) · [Frontend](../frontend/README.md)
 
----
+FastAPI serves the management and device APIs. [SQLAlchemy](app/database/connection.py) connects the application to MySQL, and Alembic manages schema changes. Separate workers handle telemetry, MQTT, CoAP, commands and notifications. MySQL holds configuration and device state, Redis carries work and live updates, and InfluxDB stores time-series data.
 
-## Tech Stack
+## Prepare a development environment
 
-| Layer | Technology |
-|---|---|
-| Framework | [FastAPI](https://fastapi.tiangolo.com/) 0.139+ |
-| ORM | [SQLAlchemy](https://www.sqlalchemy.org/) 2.0 (async) |
-| Migrations | [Alembic](https://alembic.sqlalchemy.org/) |
-| Relational DB | MySQL / MariaDB |
-| Time-Series DB | [InfluxDB](https://www.influxdata.com/) 2.x |
-| Cache / Broker | [Redis](https://redis.io/) |
-| Auth | JWT (python-jose) + bcrypt (passlib) |
-| Validation | [Pydantic](https://docs.pydantic.dev/) v2 |
-| Server | [Uvicorn](https://www.uvicorn.org/) |
+Use Python 3.12, as in the [backend image](Dockerfile). Starting at the repository root, create a virtual environment.
 
----
-
-## Project Structure
-
-```
-backend/
-├── app/
-│   ├── main.py                 # FastAPI application entry point
-│   ├── api/                    # Top-level API router aggregator
-│   ├── config/                 # Settings & environment loading
-│   ├── core/                   # App-wide core (security, logging, events)
-│   ├── database/               # DB engine, session factory, base model
-│   ├── middleware/              # Custom ASGI middleware
-│   ├── models/                 # Shared / base SQLAlchemy models
-│   ├── schemas/                # Shared Pydantic schemas
-│   ├── services/               # Shared cross-cutting services
-│   ├── repositories/           # Shared base repository
-│   ├── shared/                 # Common utilities, constants, enums
-│   ├── utils/                  # Generic helpers
-│   └── modules/                # Feature modules (vertical slices)
-│       ├── authentication/
-│       ├── organizations/
-│       ├── tenants/
-│       ├── projects/
-│       ├── assets/
-│       ├── gateways/
-│       ├── devices/
-│       ├── sensors/
-│       ├── telemetry/
-│       ├── channels/
-│       ├── widgets/
-│       ├── dashboards/
-│       ├── rules/
-│       ├── alerts/
-│       ├── notifications/
-│       ├── analytics/
-│       ├── reports/
-│       ├── settings/
-│       └── licensing/
-├── .env                        # Local secrets (not committed)
-├── .env.example                # Template – safe to commit
-├── requirements.txt
-├── Dockerfile
-├── .gitignore
-└── README.md
-```
-
-Each module follows the same internal structure:
-
-```
-<module>/
-├── api/            # FastAPI routers
-├── models/         # SQLAlchemy models
-├── schemas/        # Pydantic schemas
-├── services/       # Business logic
-├── repositories/   # Database queries
-├── dependencies.py # FastAPI Depends() helpers
-└── __init__.py
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.12+
-- MySQL / MariaDB 8+
-- InfluxDB 2.x
-- Redis 7+
-
-### Local Development Setup
-
-```bash
-# 1. Clone the repository
-git clone <repo-url>
-cd LocalIoTCloud/backend
-
-# 2. Create and activate virtual environment
+```sh
+cd backend
 python -m venv .venv
-# Windows
-.\.venv\Scripts\Activate.ps1
-# macOS / Linux
-source .venv/bin/activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. Configure environment
-cp .env.example .env
-# Edit .env with your local values
-
-# 5. Run database migrations
-alembic upgrade head
-
-# 6. Start the development server
-uvicorn app.main:app --reload
 ```
 
-The API will be available at:
-- **Swagger UI**: http://localhost:8000/docs
-- **ReDoc**: http://localhost:8000/redoc
-- **Health Check**: http://localhost:8000/health
+Activate it with `./.venv/Scripts/Activate.ps1` in PowerShell, or `source .venv/bin/activate` in a POSIX shell. Keep the working directory at `backend/` for the commands below.
 
----
-
-## Running with Docker
-
-```bash
-# Build the image
-docker build -t localiotcloud-backend .
-
-# Run with environment file
-docker run --env-file .env -p 8000:8000 localiotcloud-backend
+```sh
+python -m pip install -r requirements.txt
 ```
 
----
+If no local `.env` exists, copy [.env.example](.env.example) to `.env` in `backend/`. Fill in the [settings](app/config/settings.py) for your development environment, including the application and JWT secrets, MySQL credentials, Redis connection and InfluxDB token, organisation and bucket. Keep local secrets out of version control.
 
-## API Versioning
+## Run a focused test
 
-All endpoints are prefixed with `/api/v1/`. Example routes:
+The printer example in the [project overview](../README.md) uses a simulated gateway, an in-memory database and a test stream. This test checks that a failed equipment read does not create a measurement and that a valid reading reaches the writer.
 
-```
-GET  /api/v1/organizations
-POST /api/v1/devices
-GET  /api/v1/telemetry/{device_id}
-POST /api/v1/auth/login
+```sh
+python -m pytest -q tests/test_phase5_modbus_tcp.py::test_independent_northbound_southbound_states_and_failed_read_rejection
 ```
 
----
+To exercise the template database layer, run the eight tests together.
 
-## Environment Variables
+```sh
+python -m pytest -q tests/test_phase5a3_2_templates.py
+```
 
-See [.env.example](.env.example) for all required variables and descriptions.
+## Run the API and worker locally
 
----
+Use an isolated development database. Start MySQL, Redis and InfluxDB and make sure the settings point to those services. If using the [Compose configuration](../docker-compose.yml), check its host port mappings and certificate mounts. A host process and a container can use different database addresses.
+
+Apply the migrations to the development database, then start FastAPI.
+
+```sh
+python -m alembic upgrade head
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+In a second terminal, activate the same environment in `backend/` and start the telemetry worker if it is not already running under Compose.
+
+```sh
+python -m app.workers.telemetry_worker
+```
+
+The API alone can accept HTTP submissions. The worker processes the queued samples. MQTT also needs Mosquitto and the [MQTT worker](app/workers/mqtt_worker.py). CoAP uses its [own worker](app/workers/coap_worker.py).
+
+| Local check | What it establishes |
+| --- | --- |
+| `GET /healthz` | The [API process](app/main.py) responds. |
+| `GET /readyz` | MySQL, Redis and InfluxDB pass readiness checks. A failed check returns HTTP 503. |
+| `GET /docs` | The API reference lists the routes loaded by this server. |
+
+Use `http://127.0.0.1:8000` for these local checks. A ready API does not establish that a gateway is online or a worker is consuming messages.
+
+## Trace one HTTP sample
+
+For an active test device with a registered `NOZZLE_TEMP` sensor, the default endpoint is `POST /api/v1/devices/{device_id}/telemetry`. The [HTTP test](tests/test_phase4_protocols.py) supplies the device credential through the `X-Device-Key` header. The example below contains only the request body.
+
+```json
+{
+  "sensor": "NOZZLE_TEMP",
+  "value": 218.6,
+  "timestamp": "2026-12-17T08:15:30Z",
+  "event_id": "http-evt-001"
+}
+```
+
+- **First delivery** — The [ingestion service](app/modules/telemetry/services/telemetry_ingest_service.py) returns an accepted outcome. The API responds with HTTP 202, `enqueued: true`, `duplicate: false` and `downstream_persisted: false`.
+- **Retry** — Reuse the event ID only for the same sample. Within the deduplication window, the service reports `duplicate: true` without adding another stream entry.
+- **Readback** — Check the [latest or historical telemetry routes](app/modules/telemetry/api/telemetry_router.py) after worker processing. The [runtime endpoint](app/modules/devices/api/device_config_router.py) reports connection state separately.
+
+## Regression coverage
+
+Run the complete suite from `backend/` with `python -m pytest -q tests`. Some tests bind local sockets. The counts below describe test functions in the Phase 5A.3.2-B source snapshot.
+
+| Suite | Tests | Main checks |
+| --- | ---: | --- |
+| [Gateway verification](tests/test_gateway_verification.py) | 15 | Reachability, protocol-specific checks and gateway state |
+| [Template database](tests/test_phase5a3_2_templates.py) | 8 | Versions, assignment history, isolation and migration |
+| [Telemetry workers](tests/test_redis_telemetry_and_worker_health.py) | 6 | Acknowledgement, restart recovery and worker health |
+| [Device classification](tests/test_device_classification_and_provisioning.py) | 4 | Management modes, virtual devices and capability checks |
+| [Device protocols](tests/test_phase4_protocols.py) | 4 | HTTP, CoAP, WebSockets and report integration |
+| [Reports](tests/test_reports_telemetry_export.py) | 4 | CSV, Excel, PDF and tenant boundaries |
+| [Record cleanup](tests/test_hard_delete.py) | 4 | Device and hierarchy cleanup |
+| [Modbus TCP](tests/test_phase5_modbus_tcp.py) | 3 | Register mappings and failed-read handling |
+| [Enrollment](tests/test_phase5a3_1_enrollment.py) | 3 | Registration, retries, token lifecycle and access control |
+| **Total** | **51** | **Nine suites** |
 
 ## License
 
