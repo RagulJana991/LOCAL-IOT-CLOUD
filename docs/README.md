@@ -4,7 +4,7 @@
 
 ## Two computers, two independent connections
 
-In the two-computer lab, **PC1** hosts LocalIoTCloud. **PC2** runs the separate Virtual Edge Simulator, which can act as a gateway and publish simulated readings. A physical gateway can fill the same role.
+In the two-computer lab, **PC1** hosts LocalIoTCloud. **PC2** runs the [Virtual Edge Simulator](https://github.com/RagulJana991/LOCAL-IOT-VES), which can act as a gateway and publish simulated readings. A physical gateway can fill the same role.
 
 A healthy gateway connection does not establish that a machine is reporting data. For example, the server can receive MQTT heartbeats while a Modbus TCP read times out. The [device runtime API](../backend/app/modules/devices/api/device_config_router.py) exposes both states, and the [connectivity panel](../frontend/src/features/devices/components/DeviceConnectivityTab.tsx) shows them separately.
 
@@ -14,6 +14,12 @@ A healthy gateway connection does not establish that a machine is reporting data
 | Can the gateway reach its equipment? | The industrial profile and southbound verification routes are in the [device configuration router](../backend/app/modules/devices/api/device_config_router.py). |
 | Did PC1 receive a valid reading? | The [ingestion service](../backend/app/modules/telemetry/services/telemetry_ingest_service.py) validates readings. A heartbeat or a connectivity probe alone should leave the measurement history unchanged. |
 | Did the sample reach storage and subscribers? | Trace the [telemetry worker](../backend/app/modules/telemetry/services/telemetry_worker.py), [history API](../backend/app/modules/telemetry/api/telemetry_router.py) and [live telemetry view](../frontend/src/features/telemetry/components/DeviceLiveTelemetryTab.tsx). |
+
+### Compare the edge and server profiles
+
+The [VES diagnostics](https://github.com/RagulJana991/LOCAL-IOT-VES/blob/main/docs/verification.md) cover two printer layouts. The local demo reads four single-register values. The [sample PC1 profile](https://github.com/RagulJana991/LOCAL-IOT-VES/blob/main/backend/tests/fixtures/pc1_modbus_profile_sanitized.json) uses five registers for four sensors because power occupies two registers.
+
+For an active device, the [server profile endpoint](../backend/app/modules/telemetry/api/telemetry_router.py) returns its register mappings. The [VES sync service](https://github.com/RagulJana991/LOCAL-IOT-VES/blob/main/backend/app/modules/runtime/service.py) validates them before replacing the local configuration. This is separate from verifying that a newly assigned device template reaches PC2.
 
 ## A sample's lifecycle
 

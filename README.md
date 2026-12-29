@@ -2,13 +2,15 @@
 
 **Self-hosted IoT platform for physical and simulated devices**
 
-[Architecture and progress](docs/README.md) · [Backend setup](backend/README.md) · [Frontend setup](frontend/README.md) · [Regression tests](backend/tests/)
+[Architecture and progress](docs/README.md) · [Backend setup](backend/README.md) · [Frontend setup](frontend/README.md) · [Regression tests](backend/tests/) · [Virtual Edge Simulator](https://github.com/RagulJana991/LOCAL-IOT-VES)
 
 LocalIoTCloud lets teams register equipment, collect sensor readings, build live dashboards and investigate failures on their own infrastructure. A single server can host multiple organisations. Each organisation groups its devices by tenant, project and gateway.
 
 **What happens when a gateway stays online but a sensor stops responding?** The platform tracks the two connections separately. An operator can see that the sensor link is down without a false zero appearing in the temperature history.
 
 ## Try the 3D printer example
+
+**Start at the edge.** The [Virtual Edge Simulator demo](https://github.com/RagulJana991/LOCAL-IOT-VES#run-the-printer-demo) lets you poll a 3D printer on your laptop. Inspect four sensor readings in the [dashboard capture](https://github.com/RagulJana991/LOCAL-IOT-VES/blob/main/docs/modbus-poll.png), then follow the server-side example below. The local demo runs without a cloud account and leaves the delivery queue empty.
 
 The [Modbus TCP regression test](backend/tests/test_phase5_modbus_tcp.py) follows a printer's nozzle temperature from a register mapping to a worker. You can inspect the scenario without hardware or an account.
 
@@ -59,4 +61,4 @@ An HTTP `202 Accepted` response means the API accepted the reading for processin
 - **Frontend** — [React, TypeScript and Vite](frontend/README.md). Trace a device from enrollment to live telemetry.
 - **Deployment** — [Docker Compose](docker-compose.yml) defines the API, workers, Nginx, Mosquitto, MySQL, Redis and InfluxDB. Supply local configuration and certificates before starting the stack.
 
-The Virtual Edge Simulator runs separately. No public server, real device credentials or production data are required to read the code or explore the test fixtures.
+To connect a simulator to your own server, follow the [two-computer setup](https://github.com/RagulJana991/LOCAL-IOT-VES/blob/main/backend/README.md#connect-to-localiotcloud).
