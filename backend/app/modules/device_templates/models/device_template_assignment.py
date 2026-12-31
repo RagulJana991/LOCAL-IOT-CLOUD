@@ -31,7 +31,8 @@ Timestamp policy:
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     CheckConstraint,
@@ -40,6 +41,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.dialects.mysql import CHAR
@@ -48,8 +50,10 @@ from sqlalchemy.sql import func
 
 from app.database.base import BaseModel
 from app.modules.device_templates.constants import (
+    APPLICATION_STATUS_ASSIGNED_ONLY,
     ASSIGNMENT_SOURCE_MANUAL,
     ASSIGNMENT_STATUS_ACTIVE,
+    VALID_APPLICATION_STATUSES,
     VALID_ASSIGNMENT_SOURCES,
     VALID_ASSIGNMENT_STATUSES,
 )
@@ -85,6 +89,14 @@ class DeviceTemplateAssignment(BaseModel):
             "status != 'ACTIVE' OR ended_at IS NULL",
             name="ck_template_assignments_active_not_ended",
         ),
+        CheckConstraint(
+            f"application_status IN ({_sql_in(VALID_APPLICATION_STATUSES)})",
+            name="ck_template_assignments_application_status",
+        ),
+        UniqueConstraint(
+            "idempotency_key",
+            name="uq_template_assignment_idempotency_key",
+        ),
         Index(
             "ix_template_assignments_device_status",
             "device_id",
@@ -94,6 +106,10 @@ class DeviceTemplateAssignment(BaseModel):
             "ix_template_assignments_version_status",
             "template_version_id",
             "status",
+        ),
+        Index(
+            "ix_template_assignments_application_status",
+            "application_status",
         ),
     )
 
@@ -158,6 +174,41 @@ class DeviceTemplateAssignment(BaseModel):
         nullable=True,
     )
 
+    # ── Phase 5A.3.2-E Configuration Application Tracking ────────────────────
+    # ASSIGNED_ONLY | APPLIED | PARTIAL | FAILED
+    application_status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False,
+        default=APPLICATION_STATUS_ASSIGNED_ONLY,
+        server_default=APPLICATION_STATUS_ASSIGNED_ONLY,
+    )
+
+    applied_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    applied_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
+    configuration_fingerprint: Mapped[str | None] = mapped_column(
+        String(64),
+        nullable=True,
+    )
+
+    applied_summary_json: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    idempotency_key: Mapped[str | None] = mapped_column(
+        String(128),
+        nullable=True,
+    )
+
     # ── Relationships ────────────────────────────────────────────────────────
     device: Mapped["Device"] = relationship(
         "Device",
@@ -175,3 +226,19 @@ class DeviceTemplateAssignment(BaseModel):
         foreign_keys=[assigned_by],
         lazy="select",
     )
+
+    applier: Mapped["User | None"] = relationship(
+        "User",
+        foreign_keys=[applied_by],
+        lazy="select",
+    )
+
+    @property
+    def applied_summary(self) -> dict[str, Any] | None:
+        if not self.applied_summary_json:
+            return None
+        try:
+            loaded = json.loads(self.applied_summary_json)
+            return loaded if isinstance(loaded, dict) else None
+        except Exception:
+            return None

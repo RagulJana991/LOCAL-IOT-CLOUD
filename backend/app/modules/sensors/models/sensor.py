@@ -11,7 +11,7 @@ from datetime import datetime
 import json
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import BaseModel
@@ -31,6 +31,10 @@ class Sensor(BaseModel):
             "device_id",
             "code",
             name="uq_sensor_device_code",
+        ),
+        CheckConstraint(
+            "source IN ('MANUAL', 'TEMPLATE', 'ENROLLMENT')",
+            name="ck_sensors_source",
         ),
     )
 
@@ -129,6 +133,28 @@ class Sensor(BaseModel):
     last_reading_at: Mapped[datetime | None] = mapped_column(
         DateTime,
         nullable=True,
+    )
+
+    # ── Template Provenance (Phase 5A.3.2-E) ─────────────────────────────────
+    # MANUAL | TEMPLATE | ENROLLMENT
+    source: Mapped[str] = mapped_column(
+        String(20),
+        default="MANUAL",
+        server_default="MANUAL",
+        nullable=False,
+        index=True,
+    )
+
+    template_version_id: Mapped[str | None] = mapped_column(
+        ForeignKey("device_template_versions.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
+    template_sensor_id: Mapped[str | None] = mapped_column(
+        ForeignKey("device_template_sensors.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     # ── Relationships ─────────────────────────────────────────────────────────

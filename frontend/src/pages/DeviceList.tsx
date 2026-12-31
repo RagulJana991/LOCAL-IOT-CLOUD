@@ -27,6 +27,14 @@ import { HierarchySelector } from '../components/HierarchySelector/HierarchySele
 import type { HierarchySelection } from '../components/HierarchySelector/HierarchySelector';
 import { DeviceForm } from '../features/devices/components/DeviceForm';
 import {
+  DeviceCreationMethodSelector,
+  type DeviceCreationMethod,
+} from '../features/device-templates/components/DeviceCreationMethodSelector';
+import { TemplateDeviceWizard } from '../features/device-templates/components/TemplateDeviceWizard';
+import { canManageTemplates } from '../features/device-templates/utils/templateFormatting';
+import { useAuthStore } from '../features/auth/store/useAuthStore';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import {
   useDevicesQuery,
   useCreateDeviceMutation,
   useUpdateDeviceMutation,
@@ -36,6 +44,8 @@ import type { DeviceSummary } from '../features/devices/types';
 
 export const DeviceList: React.FC = () => {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const canUseTemplates = canManageTemplates(user?.role);
 
   // Hierarchy Selection
   const [selection, setSelection] = useState<HierarchySelection>({
@@ -55,6 +65,9 @@ export const DeviceList: React.FC = () => {
   const [activeChip, setActiveChip] = useState('all');
 
   const [formOpen, setFormOpen] = useState(false);
+  const [methodOpen, setMethodOpen] = useState(false);
+  const [creationMethod, setCreationMethod] = useState<DeviceCreationMethod>('MANUAL');
+  const [templateWizardOpen, setTemplateWizardOpen] = useState(false);
   const [selectedDevice, setSelectedDevice] = useState<DeviceSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeviceSummary | null>(null);
   
@@ -153,18 +166,34 @@ export const DeviceList: React.FC = () => {
           </div>
         </div>
 
-        <button
-          disabled={!selection.gatewayId}
-          onClick={() => {
-            if (!selection.gatewayId) return;
-            setSelectedDevice(null);
-            setFormOpen(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2563EB] hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Device</span>
-        </button>
+        <div className="flex items-center gap-2.5 shrink-0">
+          {canUseTemplates && (
+            <button
+              onClick={() => setTemplateWizardOpen(true)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white hover:bg-blue-50 text-[#2563EB] border border-blue-200 rounded-xl text-sm font-semibold shadow-2xs transition-all cursor-pointer"
+            >
+              <Layers className="w-4 h-4" />
+              <span>From Template</span>
+            </button>
+          )}
+          <button
+            disabled={!selection.gatewayId && !canUseTemplates}
+            onClick={() => {
+              if (canUseTemplates) {
+                setCreationMethod(selection.gatewayId ? 'MANUAL' : 'TEMPLATE');
+                setMethodOpen(true);
+                return;
+              }
+              if (!selection.gatewayId) return;
+              setSelectedDevice(null);
+              setFormOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2563EB] hover:bg-blue-700 active:bg-blue-800 text-white rounded-xl text-sm font-semibold shadow-xs hover:shadow-md transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Device</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Analytics Cards Row */}
@@ -609,6 +638,46 @@ export const DeviceList: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Creation Method Selector (Configure Manually vs Create From Template) */}
+      <Dialog open={methodOpen} onClose={() => setMethodOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Choose Device Creation Method</DialogTitle>
+        <DialogContent>
+          <DeviceCreationMethodSelector value={creationMethod} onChange={setCreationMethod} />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button color="inherit" onClick={() => setMethodOpen(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disabled={creationMethod === 'MANUAL' && !selection.gatewayId}
+            onClick={() => {
+              setMethodOpen(false);
+              if (creationMethod === 'TEMPLATE') {
+                setTemplateWizardOpen(true);
+              } else {
+                setSelectedDevice(null);
+                setFormOpen(true);
+              }
+            }}
+          >
+            Continue
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Template-Based Device Creation Wizard */}
+      {templateWizardOpen && (
+        <TemplateDeviceWizard
+          open={templateWizardOpen}
+          initialSelection={selection}
+          onClose={() => setTemplateWizardOpen(false)}
+          onCreated={(res) => {
+            navigate(`/devices/${res.device_id}`);
+          }}
+        />
       )}
 
     </div>

@@ -240,6 +240,21 @@ class EnrollmentService:
                 detail="Gateway does not belong to the specified project.",
             )
 
+        if payload.template_id is not None:
+            from app.modules.device_templates.constants import TEMPLATE_STATUS_ARCHIVED
+
+            tpl = TenantGuard.device_template(self.db, payload.template_id, scope)
+            if tpl.project_id != project.id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Template does not belong to the specified project.",
+                )
+            if tpl.status == TEMPLATE_STATUS_ARCHIVED:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Cannot bind enrollment token to an archived device template.",
+                )
+
         now = _utcnow()
         if payload.expires_at is not None:
             expires_at = _as_utc(payload.expires_at)
@@ -714,6 +729,17 @@ class EnrollmentService:
             )
 
         # Enforce license device capacity before consuming a token slot.
+        if token_record.template_id is not None:
+            from app.modules.device_templates.constants import TEMPLATE_STATUS_ARCHIVED
+            from app.modules.device_templates.models.device_template import DeviceTemplate
+
+            bound_template = self.db.get(DeviceTemplate, token_record.template_id)
+            if bound_template is not None and bound_template.status == TEMPLATE_STATUS_ARCHIVED:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Cannot create a new enrollment binding to an archived device template.",
+                )
+
         snapshot = license_policy.get_snapshot(self.db)
         current_count = license_usage.count_devices(self.db)
         license_policy.ensure_capacity(

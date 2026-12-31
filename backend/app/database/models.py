@@ -57,6 +57,7 @@ from app.modules.device_templates.models.device_template import DeviceTemplate
 from app.modules.device_templates.models.device_template_version import DeviceTemplateVersion
 from app.modules.device_templates.models.device_template_sensor import DeviceTemplateSensor
 from app.modules.device_templates.models.device_template_assignment import DeviceTemplateAssignment
+from app.modules.device_templates.models.device_template_snapshot import DeviceTemplateSnapshot
 from app.modules.ota.models.firmware import Firmware
 from app.modules.ota.models.deployment import Deployment
 from app.modules.ota.models.deployment_device import DeploymentDevice
@@ -107,6 +108,7 @@ __all__ = [
     "DeviceTemplateVersion",
     "DeviceTemplateSensor",
     "DeviceTemplateAssignment",
+    "DeviceTemplateSnapshot",
     "Firmware",
     "Deployment",
     "DeploymentDevice",

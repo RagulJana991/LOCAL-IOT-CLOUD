@@ -4,8 +4,6 @@ from sqlalchemy.orm import Session
 
 from app.core.access_scope import AccessScope
 
-from app.core.access_scope import AccessScope
-
 
 def _not_found():
     """
@@ -451,6 +449,223 @@ class TenantGuard:
                 Project.tenant_id == Tenant.id,
             )
             .where(DeviceCommand.id == command_id)
+        )
+
+        if not scope.is_global:
+
+            stmt = stmt.where(
+                Tenant.organization_id == scope.organization_id
+            )
+
+            if scope.tenant_id:
+                stmt = stmt.where(
+                    Tenant.id == scope.tenant_id
+                )
+
+        obj = db.scalar(stmt)
+
+        if not obj:
+            _not_found()
+
+        return obj
+
+    # ============================================================
+    # DEVICE TEMPLATE
+    # Organization → Tenant → Project → DeviceTemplate
+    # ============================================================
+
+    @staticmethod
+    def device_template(
+        db: Session,
+        template_id: str,
+        scope: AccessScope,
+    ):
+        from app.modules.tenants.models.tenant import Tenant
+        from app.modules.projects.models.project import Project
+        from app.modules.device_templates.models.device_template import DeviceTemplate
+
+        stmt = (
+            select(DeviceTemplate)
+            .join(
+                Project,
+                DeviceTemplate.project_id == Project.id,
+            )
+            .join(
+                Tenant,
+                Project.tenant_id == Tenant.id,
+            )
+            .where(DeviceTemplate.id == template_id)
+        )
+
+        if not scope.is_global:
+
+            stmt = stmt.where(
+                Tenant.organization_id == scope.organization_id
+            )
+
+            if scope.tenant_id:
+                stmt = stmt.where(
+                    Tenant.id == scope.tenant_id
+                )
+
+        obj = db.scalar(stmt)
+
+        if not obj:
+            _not_found()
+
+        return obj
+
+    # ============================================================
+    # DEVICE TEMPLATE VERSION
+    # Org → Tenant → Project → DeviceTemplate → DeviceTemplateVersion
+    # ============================================================
+
+    @staticmethod
+    def device_template_version(
+        db: Session,
+        version_id: str,
+        scope: AccessScope,
+    ):
+        from app.modules.tenants.models.tenant import Tenant
+        from app.modules.projects.models.project import Project
+        from app.modules.device_templates.models.device_template import DeviceTemplate
+        from app.modules.device_templates.models.device_template_version import (
+            DeviceTemplateVersion,
+        )
+
+        stmt = (
+            select(DeviceTemplateVersion)
+            .join(
+                DeviceTemplate,
+                DeviceTemplateVersion.template_id == DeviceTemplate.id,
+            )
+            .join(
+                Project,
+                DeviceTemplate.project_id == Project.id,
+            )
+            .join(
+                Tenant,
+                Project.tenant_id == Tenant.id,
+            )
+            .where(DeviceTemplateVersion.id == version_id)
+        )
+
+        if not scope.is_global:
+
+            stmt = stmt.where(
+                Tenant.organization_id == scope.organization_id
+            )
+
+            if scope.tenant_id:
+                stmt = stmt.where(
+                    Tenant.id == scope.tenant_id
+                )
+
+        obj = db.scalar(stmt)
+
+        if not obj:
+            _not_found()
+
+        return obj
+
+    # ============================================================
+    # DEVICE TEMPLATE SENSOR
+    # Org → Tenant → Project → Template → Version → Sensor
+    # ============================================================
+
+    @staticmethod
+    def device_template_sensor(
+        db: Session,
+        sensor_id: str,
+        scope: AccessScope,
+    ):
+        from app.modules.tenants.models.tenant import Tenant
+        from app.modules.projects.models.project import Project
+        from app.modules.device_templates.models.device_template import DeviceTemplate
+        from app.modules.device_templates.models.device_template_version import (
+            DeviceTemplateVersion,
+        )
+        from app.modules.device_templates.models.device_template_sensor import (
+            DeviceTemplateSensor,
+        )
+
+        stmt = (
+            select(DeviceTemplateSensor)
+            .join(
+                DeviceTemplateVersion,
+                DeviceTemplateSensor.template_version_id == DeviceTemplateVersion.id,
+            )
+            .join(
+                DeviceTemplate,
+                DeviceTemplateVersion.template_id == DeviceTemplate.id,
+            )
+            .join(
+                Project,
+                DeviceTemplate.project_id == Project.id,
+            )
+            .join(
+                Tenant,
+                Project.tenant_id == Tenant.id,
+            )
+            .where(DeviceTemplateSensor.id == sensor_id)
+        )
+
+        if not scope.is_global:
+
+            stmt = stmt.where(
+                Tenant.organization_id == scope.organization_id
+            )
+
+            if scope.tenant_id:
+                stmt = stmt.where(
+                    Tenant.id == scope.tenant_id
+                )
+
+        obj = db.scalar(stmt)
+
+        if not obj:
+            _not_found()
+
+        return obj
+
+    # ============================================================
+    # DEVICE TEMPLATE ASSIGNMENT
+    # Org → Tenant → Project → Gateway → Device → Assignment
+    # ============================================================
+
+    @staticmethod
+    def device_template_assignment(
+        db: Session,
+        assignment_id: str,
+        scope: AccessScope,
+    ):
+        from app.modules.tenants.models.tenant import Tenant
+        from app.modules.projects.models.project import Project
+        from app.modules.gateways.models.gateway import Gateway
+        from app.modules.devices.models.device import Device
+        from app.modules.device_templates.models.device_template_assignment import (
+            DeviceTemplateAssignment,
+        )
+
+        stmt = (
+            select(DeviceTemplateAssignment)
+            .join(
+                Device,
+                DeviceTemplateAssignment.device_id == Device.id,
+            )
+            .join(
+                Gateway,
+                Device.gateway_id == Gateway.id,
+            )
+            .join(
+                Project,
+                Gateway.project_id == Project.id,
+            )
+            .join(
+                Tenant,
+                Project.tenant_id == Tenant.id,
+            )
+            .where(DeviceTemplateAssignment.id == assignment_id)
         )
 
         if not scope.is_global:

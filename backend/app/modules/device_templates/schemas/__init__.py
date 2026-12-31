@@ -1,5 +1,73 @@
 """
-app/modules/device_templates/schemas
+app/modules/device_templates/schemas/__init__.py
 
-Reserved for Phase 5A.3.2-C template Pydantic request/response schemas.
+Central exports for Phase 5A.3.2-C Pydantic v2 schemas.
 """
+
+from app.modules.device_templates.schemas.common import (
+    StrictRequestSchema,
+    TemplateResponseSchema,
+    UTCDateTime,
+    format_utc_datetime,
+)
+from app.modules.device_templates.schemas.template import (
+    DeviceTemplateArchiveRequest,
+    DeviceTemplateCreate,
+    DeviceTemplateDetail,
+    DeviceTemplateDuplicateRequest,
+    DeviceTemplateListResponse,
+    DeviceTemplateSummary,
+    DeviceTemplateUpdate,
+    FieldDiff,
+    InitialTemplateVersionCreate,
+    ProposedTemplateConfiguration,
+    SensorDiffEntry,
+    TemplateAssignmentCreate,
+    TemplateAssignmentHistoryResponse,
+    TemplateAssignmentResponse,
+    TemplatePreviewRequest,
+    TemplatePreviewResponse,
+    TemplateSensorCreate,
+    TemplateSensorResponse,
+    TemplateSensorUpdate,
+    TemplateVersionCompareResponse,
+    TemplateVersionCreate,
+    TemplateVersionDeprecateRequest,
+    TemplateVersionPublishRequest,
+    TemplateVersionResponse,
+    TemplateVersionSummary,
+    TemplateVersionUpdate,
+)
+
+__all__ = [
+    "DeviceTemplateArchiveRequest",
+    "DeviceTemplateCreate",
+    "DeviceTemplateDetail",
+    "DeviceTemplateDuplicateRequest",
+    "DeviceTemplateListResponse",
+    "DeviceTemplateSummary",
+    "DeviceTemplateUpdate",
+    "FieldDiff",
+    "InitialTemplateVersionCreate",
+    "ProposedTemplateConfiguration",
+    "SensorDiffEntry",
+    "StrictRequestSchema",
+    "TemplateAssignmentCreate",
+    "TemplateAssignmentHistoryResponse",
+    "TemplateAssignmentResponse",
+    "TemplatePreviewRequest",
+    "TemplatePreviewResponse",
+    "TemplateResponseSchema",
+    "TemplateSensorCreate",
+    "TemplateSensorResponse",
+    "TemplateSensorUpdate",
+    "TemplateVersionCompareResponse",
+    "TemplateVersionCreate",
+    "TemplateVersionDeprecateRequest",
+    "TemplateVersionPublishRequest",
+    "TemplateVersionResponse",
+    "TemplateVersionSummary",
+    "TemplateVersionUpdate",
+    "UTCDateTime",
+    "format_utc_datetime",
+]

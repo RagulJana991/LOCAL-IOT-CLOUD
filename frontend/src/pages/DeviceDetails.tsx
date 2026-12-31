@@ -34,11 +34,12 @@ import { DeviceLiveTelemetryTab } from '../features/telemetry/components/DeviceL
 import { DeviceConnectivityTab } from '../features/devices/components/DeviceConnectivityTab';
 import { DeviceCommandsTab } from './DeviceCommandsTab';
 import { DeviceProvisioningTab } from '../features/device-provisioning/components/DeviceProvisioningTab';
+import { DeviceTemplateTab } from '../features/device-templates/components/DeviceTemplateTab';
 
 export const DeviceDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<'overview' | 'telemetry' | 'connectivity' | 'commands' | 'provisioning'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'telemetry' | 'connectivity' | 'template' | 'commands' | 'provisioning'>('overview');
 
   const { data: device, isLoading, isError, error } = useDeviceDetailsQuery(id ?? '');
 
@@ -154,6 +155,7 @@ export const DeviceDetails: React.FC = () => {
               { id: 'overview', label: 'Hardware Overview', icon: Cpu },
               { id: 'telemetry', label: 'Live Telemetry', icon: Activity },
               { id: 'connectivity', label: 'Connectivity', icon: Wifi },
+              { id: 'template', label: 'Template', icon: Layers },
               { id: 'provisioning', label: 'Provisioning', icon: Radio },
               { id: 'commands', label: 'Command Console', icon: Terminal },
             ].map((tab) => {
@@ -425,6 +427,18 @@ export const DeviceDetails: React.FC = () => {
           {activeTab === 'commands' && (
             <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs">
               <DeviceCommandsTab deviceId={device.id} />
+            </div>
+          )}
+
+          {/* Tab: Template & Configuration Inheritance */}
+          {activeTab === 'template' && (
+            <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs">
+              <DeviceTemplateTab
+                deviceId={device.id}
+                deviceCode={device.code}
+                deviceProtocol={device.connectivity_protocol || 'MQTT'}
+                defaultHost={device.ip_address}
+              />
             </div>
           )}
 

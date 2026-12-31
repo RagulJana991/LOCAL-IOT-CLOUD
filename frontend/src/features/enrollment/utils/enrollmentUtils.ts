@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { formatDistanceToNowStrict } from 'date-fns';
+import { extractResponseErrorDetail } from '../../device-templates/utils/templateApiError';
 
 const ENROLLMENT_ADMIN_ROLES = new Set(['Super Admin', 'Org Admin']);
 
@@ -62,24 +63,9 @@ export function shortenId(id?: string | null, length = 8): string {
 export function extractApiErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
-    const data = error.response?.data as
-      | { detail?: string | Array<{ msg?: string; loc?: Array<string | number> }>; message?: string }
-      | undefined;
-
-    if (typeof data?.detail === 'string' && data.detail.trim()) {
-      return data.detail;
-    }
-
-    if (Array.isArray(data?.detail) && data.detail.length > 0) {
-      const first = data.detail[0];
-      const msg = first?.msg?.trim();
-      if (msg) {
-        return msg;
-      }
-    }
-
-    if (typeof data?.message === 'string' && data.message.trim()) {
-      return data.message;
+    const detail = extractResponseErrorDetail(error.response?.data);
+    if (detail) {
+      return detail;
     }
 
     if (status === 403) {

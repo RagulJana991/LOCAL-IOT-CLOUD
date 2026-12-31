@@ -56,6 +56,7 @@ from app.modules.device_provisioning.api.enrollment_router import (
     admin_router as enrollment_admin_router,
     public_router as enrollment_public_router,
 )
+from app.modules.device_templates.api.router import router as device_template_router
 
 
 api_v1_router = APIRouter()
@@ -118,6 +119,7 @@ api_v1_router.include_router(channel_router, dependencies=user_auth)
 api_v1_router.include_router(webhook_router, dependencies=user_auth)
 api_v1_router.include_router(provisioning_router, dependencies=user_auth)
 api_v1_router.include_router(enrollment_admin_router, dependencies=user_auth)
+api_v1_router.include_router(device_template_router, dependencies=user_auth)
 
 
 # ============================================================

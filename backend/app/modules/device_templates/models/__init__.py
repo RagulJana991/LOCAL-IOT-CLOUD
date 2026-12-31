@@ -10,10 +10,14 @@ from app.modules.device_templates.models.device_template_sensor import DeviceTem
 from app.modules.device_templates.models.device_template_assignment import (
     DeviceTemplateAssignment,
 )
+from app.modules.device_templates.models.device_template_snapshot import (
+    DeviceTemplateSnapshot,
+)
 
 __all__ = [
     "DeviceTemplate",
     "DeviceTemplateVersion",
     "DeviceTemplateSensor",
     "DeviceTemplateAssignment",
+    "DeviceTemplateSnapshot",
 ]

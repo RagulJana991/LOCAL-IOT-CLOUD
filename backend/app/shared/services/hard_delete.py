@@ -41,6 +41,9 @@ from app.modules.device_templates.models.device_template import DeviceTemplate
 from app.modules.device_templates.models.device_template_assignment import (
     DeviceTemplateAssignment,
 )
+from app.modules.device_templates.models.device_template_snapshot import (
+    DeviceTemplateSnapshot,
+)
 from app.modules.device_templates.models.device_template_sensor import DeviceTemplateSensor
 from app.modules.device_templates.models.device_template_version import (
     DeviceTemplateVersion,
@@ -128,6 +131,7 @@ def delete_devices_by_ids(db: Session, device_ids: Sequence[str]) -> None:
         HardwareComponent,
         ProvisioningJob,
         DeploymentDevice,
+        DeviceTemplateSnapshot,
         DeviceTemplateAssignment,
     ):
         _safe_delete(db, model, model.device_id.in_(ids))
@@ -232,6 +236,9 @@ def delete_users_by_ids(db: Session, user_ids: Sequence[str]) -> None:
     _safe_nullify(db, DeviceTemplate, DeviceTemplate.created_by, DeviceTemplate.created_by.in_(ids))
     _safe_nullify(db, DeviceTemplateVersion, DeviceTemplateVersion.published_by, DeviceTemplateVersion.published_by.in_(ids))
     _safe_nullify(db, DeviceTemplateAssignment, DeviceTemplateAssignment.assigned_by, DeviceTemplateAssignment.assigned_by.in_(ids))
+    _safe_nullify(db, DeviceTemplateAssignment, DeviceTemplateAssignment.applied_by, DeviceTemplateAssignment.applied_by.in_(ids))
+    _safe_nullify(db, DeviceTemplateSnapshot, DeviceTemplateSnapshot.created_by, DeviceTemplateSnapshot.created_by.in_(ids))
+    _safe_nullify(db, DeviceTemplateSnapshot, DeviceTemplateSnapshot.restored_by, DeviceTemplateSnapshot.restored_by.in_(ids))
     _safe_nullify(db, Deployment, Deployment.created_by, Deployment.created_by.in_(ids))
     _safe_nullify(db, Firmware, Firmware.created_by, Firmware.created_by.in_(ids))
 

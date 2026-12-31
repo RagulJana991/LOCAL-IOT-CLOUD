@@ -1,6 +1,9 @@
 """
-app/modules/device_templates/api
+app/modules/device_templates/api/__init__.py
 
-Reserved for Phase 5A.3.2-C template management REST API routes.
-No public endpoints are exposed in Phase 5A.3.2-B.
+Router exports for reusable device templates (Phase 5A.3.2-C).
 """
+
+from app.modules.device_templates.api.router import router
+
+__all__ = ["router"]

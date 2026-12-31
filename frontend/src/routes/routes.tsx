@@ -16,6 +16,10 @@ import { SensorList } from '../pages/SensorList';
 import { SensorDetails } from '../pages/SensorDetails';
 import { EnrollmentTokens } from '../pages/EnrollmentTokens';
 import { EnrollmentHistory } from '../pages/EnrollmentHistory';
+import { DeviceTemplateLibraryPage } from '../pages/DeviceTemplateLibraryPage';
+import { DeviceTemplateCreatePage } from '../pages/DeviceTemplateCreatePage';
+import { DeviceTemplateDetailsPage } from '../pages/DeviceTemplateDetailsPage';
+import { DeviceTemplateComparePage } from '../pages/DeviceTemplateComparePage';
 import { TelemetryHistory } from '../pages/TelemetryHistory';
 import { WidgetsPreviewPage } from '../pages/WidgetsPreviewPage';
 import { DashboardBuilder } from '../pages/DashboardBuilder';
@@ -139,6 +143,26 @@ export const router = createBrowserRouter([
       {
         path: '/enrollment/history',
         element: <EnrollmentHistory />,
+      },
+      {
+        path: '/device-templates',
+        element: <DeviceTemplateLibraryPage />,
+      },
+      {
+        path: '/device-templates/new',
+        element: <DeviceTemplateCreatePage />,
+      },
+      {
+        path: '/device-templates/:templateId',
+        element: <DeviceTemplateDetailsPage />,
+      },
+      {
+        path: '/device-templates/:templateId/versions/:versionId',
+        element: <DeviceTemplateDetailsPage />,
+      },
+      {
+        path: '/device-templates/:templateId/compare',
+        element: <DeviceTemplateComparePage />,
       },
       {
         path: '/dashboards',

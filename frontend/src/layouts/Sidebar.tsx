@@ -47,11 +47,13 @@ import {
   ChevronRight,
   VpnKey,
   History,
+  LayersOutlined,
 } from '@mui/icons-material';
 import { useAuthStore } from '../features/auth/store/useAuthStore';
 import { useLiveStatus } from '../features/analytics/hooks/useAnalytics';
 import { usePlatformCapabilities } from '../features/platform/hooks/usePlatformCapabilities';
 import { isEnrollmentAdmin } from '../features/enrollment/utils/enrollmentUtils';
+import { canReadTemplates } from '../features/device-templates/utils/templateFormatting';
 
 export const SIDEBAR_WIDTH = 250;
 export const SIDEBAR_COLLAPSED_WIDTH = 72;
@@ -161,6 +163,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { text: 'Gateways', path: '/gateways', icon: <Router fontSize="small" /> },
         { text: 'Devices', path: '/devices', icon: <DeveloperBoard fontSize="small" /> },
         { text: 'Sensors', path: '/sensors', icon: <Sensors fontSize="small" /> },
+        ...(canReadTemplates(user?.role)
+          ? [{ text: 'Device Templates', path: '/device-templates', icon: <LayersOutlined fontSize="small" /> }]
+          : []),
         ...(isEnrollmentAdmin(user?.role)
           ? [
               { text: 'Enrollment Tokens', path: '/enrollment/tokens', icon: <VpnKey fontSize="small" /> },
