@@ -39,7 +39,21 @@ The [Modbus regression test](../backend/tests/test_phase5_modbus_tcp.py) reprodu
 | --- | --- |
 | Register a device | [Enrollment tokens](src/pages/EnrollmentTokens.tsx) and [enrollment history](src/pages/EnrollmentHistory.tsx) |
 | Configure equipment | [Gateway details](src/pages/GatewayDetails.tsx) and [device provisioning](src/features/device-provisioning/components/DeviceProvisioningTab.tsx) |
+| Manage templates | [Template library](src/pages/DeviceTemplateLibraryPage.tsx), [creation wizard](src/features/device-templates/components/TemplateWizard.tsx) and [version comparison](src/pages/DeviceTemplateComparePage.tsx) |
+| Update one device | [Template tab](src/features/device-templates/components/DeviceTemplateTab.tsx), [upgrade preview](src/features/device-templates/components/TemplateUpgradeDialog.tsx) and [rollback dialog](src/features/device-templates/components/TemplateRollbackDialog.tsx) |
 | Visualise readings | [Dashboard builder](src/pages/DashboardBuilder.tsx) and [live telemetry](src/features/telemetry/components/DeviceLiveTelemetryTab.tsx) |
 | Monitor conditions | [Rule builder](src/pages/RuleBuilder.tsx) and [alert centre](src/pages/AlertCenter.tsx) |
 
-The template management screens belong to a later local development phase. See the [template progress table](../docs/README.md#device-template-progress) for the boundary between the published code and the local build.
+## Review a template change
+
+Open `/device-templates` to compare versions. To see how an upgrade would affect a particular printer, open **Device Details → Template → Check for Updates**. Review the sensor changes, register allocation and device connection settings before approving an upgrade.
+
+Use [configuration history](src/features/device-templates/components/TemplateConfigurationHistory.tsx) to review snapshots and preview a rollback. After applying a change, [verify the gateway profile and new readings](../docs/README.md#verify-the-edge-connection) separately.
+
+## Test template forms
+
+From `frontend/`, use Node.js 24 to run the [validation](src/features/device-templates/utils/templateValidation.test.ts) and [sensor payload](src/features/device-templates/utils/templateSensorPayload.test.ts) tests. These 19 cases cover register allocation, field validation and the data sent to the API.
+
+```sh
+node --test src/features/device-templates/utils/templateValidation.test.ts src/features/device-templates/utils/templateSensorPayload.test.ts
+```

@@ -31,36 +31,53 @@ For an active device, the [server profile endpoint](../backend/app/modules/telem
 
 ## Device template progress
 
-The [26 December 2026 source snapshot](https://github.com/RagulJana991/LOCAL-IOT-CLOUD/commit/f7160181e9deda0708ffd500608eade16098dd0d) ends at Phase 5A.3.2-B. The application [version](../VERSION) is tracked separately from the development phase.
+The [31 December 2026 update](https://github.com/RagulJana991/LOCAL-IOT-CLOUD/commit/67363ba5f5cbc249309b3c9c9866f1856244efb9) brings device templates through **Phase 5A.3.2-F**. The application [version](../VERSION) is tracked separately.
 
-| Phase | Availability | What changed |
+| Phase | What an operator can do | Implementation |
 | --- | --- | --- |
-| 5A.3.1 — Enrollment | In this checkout | A token can register a device. A new registration starts pending and inactive. A matching retry reuses the enrollment. |
-| 5A.3.2-B — Database | In this checkout | A project owns reusable templates. Versions hold sensor definitions and register mappings. A device can have at most one active assignment while retaining earlier assignments. |
-| 5A.3.2-C — API | Local development only | Services and REST operations manage templates, versions, previews and assignment metadata. |
-| 5A.3.2-D — Management screens | Local development only | A template library, creation wizard and version comparison let operators review configurations. |
-| 5A.3.2-E — Configuration inheritance | Local development only | Preview and apply workflows distinguish inherited settings from custom sensors. The local preview covered four sensors across five registers without changing the device. |
+| 5A.3.1 | Register a device with a token. A new registration starts pending and inactive. | [Enrollment](../backend/app/modules/device_provisioning/api/enrollment_router.py) |
+| 5A.3.2-B | Keep a history of assignments with at most one active assignment per device. | [Template database](../backend/alembic/versions/20261226_phase5a3_2_device_templates.py) |
+| 5A.3.2-C | Create templates, publish versions, compare sensor mappings and manage assignments. | [API contract](phase5a3_2_template_api_contract.md) |
+| 5A.3.2-D | Browse the template library, build a template in the wizard and compare versions side by side. | [Management screens](phase5a3_2_template_frontend.md) |
+| 5A.3.2-E | Preview inherited settings, check register conflicts and apply a template while preserving custom sensors. | [Configuration inheritance](phase5a3_2_template_inheritance.md) |
+| 5A.3.2-F | Preview a version change, take a snapshot during the upgrade and restore a previous configuration. | [Upgrades and rollback](phase5a3_2f_template_upgrades.md) |
 
-The preview left the device pending and inactive. Applying configuration to PC1, synchronising it to PC2, issuing credentials and activating a device are separate steps. The next lab check is to confirm that the applied sensor mappings reach PC2 and that a new sample appears on the dashboard. Controlled version upgrades and rollback remain open.
+### How a template change works
 
-### What to inspect in the public code
+The [template router](../backend/app/modules/device_templates/api/router.py) exposes 31 operations under `/api/v1`. The [Template tab](../frontend/src/features/device-templates/components/DeviceTemplateTab.tsx) uses six of them to manage updates and recovery. All paths below are relative to `/api/v1/devices/{device_id}/`.
 
-- [Template](../backend/app/modules/device_templates/models/device_template.py) and [version](../backend/app/modules/device_templates/models/device_template_version.py) define project ownership and versioned configuration.
-- [Sensor definition](../backend/app/modules/device_templates/models/device_template_sensor.py) describes a sensor within a version.
-- [Assignment](../backend/app/modules/device_templates/models/device_template_assignment.py) enforces a single active assignment per device and preserves history.
-- [Alembic migration](../backend/alembic/versions/20261226_phase5a3_2_device_templates.py) and [eight database tests](../backend/tests/test_phase5a3_2_templates.py) cover constraints, enrollment references, migration checks and database compatibility.
+| Task | Request | Behaviour |
+| --- | --- | --- |
+| Check for updates | `GET template-updates` | Lists available upgrades and indicates whether rollback is available. |
+| Preview an upgrade | `POST template-upgrade/preview` | Returns a configuration diff and a fingerprint without changing device records. |
+| Apply the upgrade | `POST template-upgrade` | Saves the pre-upgrade snapshot and applies the change in one transaction. |
+| Review history | `GET template-snapshots` | Lists saved snapshots for this device. |
+| Preview a rollback | `POST template-rollback/preview` | Identifies the sensors that would change if the selected snapshot were restored. |
+| Restore the snapshot | `POST template-rollback` | Saves the current configuration before restoring the selected one. |
+
+If the configuration changes between preview and approval, the [upgrade engine](../backend/app/modules/device_templates/services/upgrade_engine.py) rejects the stale fingerprint with HTTP 409. Run the preview again and review the new diff before applying it.
+
+The [printer test](../backend/tests/test_phase5a3_2f_upgrades.py) checks that the first printer keeps Modbus port `503` and the reference printer stays on port `504`. It also checks that a simulated database failure leaves the original assignment intact and that a second upgrade reuses the original sensor IDs.
+
+### Verify the edge connection
+
+A successful server upgrade on PC1 returns `runtime_synchronized: false`. This records the scope of the operation. Confirm the following separately before treating the new sensors as live.
+
+1. On PC1, check the assigned version and active sensor mappings. In the [printer scenario](phase5a3_2f_template_upgrades.md), version 1.1.0 adds `MOTOR_CURRENT` at register 5 and `CHAMBER_TEMP` at register 6.
+2. On PC2, confirm the simulator supports both registers, synchronise the active device profile and compare the mappings with PC1.
+3. Poll the printer and publish a fresh sample. Check its value and timestamp in [live telemetry](../frontend/src/features/telemetry/components/DeviceLiveTelemetryTab.tsx) and [stored history](../frontend/src/pages/TelemetryHistory.tsx).
 
 ## Verification history
 
-The following counts come from separate local development runs recorded on 26 December 2026.
+These results come from separate local development runs recorded on 26 December 2026. They predate the Phase F upgrade tests.
 
 | Code under test | Recorded result | Scope |
 | --- | --- | --- |
-| Phase B | 51 backend tests passed, including 8 template tests | Public source snapshot. The template suite uses isolated SQLite databases and checks that the schema compiles for MySQL. |
-| Phase C | 58 backend tests passed | Local template API work. |
-| Phase E | 63 backend tests passed with 21 warnings, 7 frontend validation tests passed, frontend build passed | Local inheritance work. Live PC2 synchronization and a disposable MySQL 8.4 integration run were still pending. |
+| Phase B | 51 backend tests passed, including 8 template tests | The template suite uses isolated SQLite databases and checks that the schema compiles for MySQL. |
+| Phase C | 58 backend tests passed | Template API checks. |
+| Phase E | 63 backend tests passed with 21 warnings, 7 frontend validation tests passed, frontend build passed | Inheritance checks. Live PC2 synchronization and a disposable MySQL 8.4 integration run were still pending. |
 
-The [September release report](../RELEASE-TEST-REPORT.md) refers to an earlier package and test scope. For the test files available in this checkout, see the [backend guide](../backend/README.md#regression-coverage).
+The [September release report](../RELEASE-TEST-REPORT.md) refers to an earlier package and test scope. The [backend guide](../backend/README.md#regression-coverage) lists the current suites and the [frontend guide](../frontend/README.md#test-template-forms) covers template validation and request payloads.
 
 ## Module reference
 

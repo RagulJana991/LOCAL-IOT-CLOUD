@@ -23,16 +23,22 @@ If no local `.env` exists, copy [.env.example](.env.example) to `.env` in `backe
 
 ## Run a focused test
 
-The printer example in the [project overview](../README.md) uses a simulated gateway, an in-memory database and a test stream. This test checks that a failed equipment read does not create a measurement and that a valid reading reaches the writer.
+The [Modbus example](../README.md#try-the-3d-printer-example) uses a simulated gateway, an in-memory database and a test stream. This test checks that a failed equipment read does not create a measurement and that a valid reading reaches the writer.
 
 ```sh
 python -m pytest -q tests/test_phase5_modbus_tcp.py::test_independent_northbound_southbound_states_and_failed_read_rejection
 ```
 
-To exercise the template database layer, run the eight tests together.
+To trace the [printer upgrade](../README.md#upgrade-one-printer), run the following test from `backend/`. It uses SQLite in memory and checks preview, upgrade, repeated requests, rollback and reactivation of the same two sensor IDs.
 
 ```sh
-python -m pytest -q tests/test_phase5a3_2_templates.py
+python -m pytest -q tests/test_phase5a3_2f_upgrades.py::test_full_upgrade_idempotency_rollback_and_reupgrade
+```
+
+To exercise all four template suites together, run the following command.
+
+```sh
+python -m pytest -q tests/test_phase5a3_2_templates.py tests/test_phase5a3_2_template_api.py tests/test_phase5a3_2e_inheritance.py tests/test_phase5a3_2f_upgrades.py
 ```
 
 ## Run the API and worker locally
@@ -81,12 +87,15 @@ For an active test device with a registered `NOZZLE_TEMP` sensor, the default en
 
 ## Regression coverage
 
-Run the complete suite from `backend/` with `python -m pytest -q tests`. Some tests bind local sockets. The counts below describe test functions in the Phase 5A.3.2-B source snapshot.
+Run the complete suite from `backend/` with `python -m pytest -q tests`. Some tests bind local sockets. The table counts test functions in the Phase 5A.3.2-F source. See [verification history](../docs/README.md#verification-history) for earlier run results.
 
 | Suite | Tests | Main checks |
 | --- | ---: | --- |
 | [Gateway verification](tests/test_gateway_verification.py) | 15 | Reachability, protocol-specific checks and gateway state |
 | [Template database](tests/test_phase5a3_2_templates.py) | 8 | Versions, assignment history, isolation and migration |
+| [Template API](tests/test_phase5a3_2_template_api.py) | 7 | Version lifecycle, sensor validation, access control and assignments |
+| [Configuration inheritance](tests/test_phase5a3_2e_inheritance.py) | 5 | Device creation, custom sensors, register conflicts and transaction rollback |
+| [Upgrades and rollback](tests/test_phase5a3_2f_upgrades.py) | 5 | Snapshots, stale previews, access checks, atomic failure recovery and sensor reactivation |
 | [Telemetry workers](tests/test_redis_telemetry_and_worker_health.py) | 6 | Acknowledgement, restart recovery and worker health |
 | [Device classification](tests/test_device_classification_and_provisioning.py) | 4 | Management modes, virtual devices and capability checks |
 | [Device protocols](tests/test_phase4_protocols.py) | 4 | HTTP, CoAP, WebSockets and report integration |
@@ -94,7 +103,7 @@ Run the complete suite from `backend/` with `python -m pytest -q tests`. Some te
 | [Record cleanup](tests/test_hard_delete.py) | 4 | Device and hierarchy cleanup |
 | [Modbus TCP](tests/test_phase5_modbus_tcp.py) | 3 | Register mappings and failed-read handling |
 | [Enrollment](tests/test_phase5a3_1_enrollment.py) | 3 | Registration, retries, token lifecycle and access control |
-| **Total** | **51** | **Nine suites** |
+| **Total** | **68** | **12 suites** |
 
 ## License
 

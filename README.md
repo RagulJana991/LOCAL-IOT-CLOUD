@@ -2,17 +2,30 @@
 
 **Self-hosted IoT platform for physical and simulated devices**
 
-[Architecture and progress](docs/README.md) · [Backend setup](backend/README.md) · [Frontend setup](frontend/README.md) · [Regression tests](backend/tests/) · [Virtual Edge Simulator](https://github.com/RagulJana991/LOCAL-IOT-VES)
+[Printer example](#upgrade-one-printer) · [Architecture](docs/README.md) · [Backend setup](backend/README.md) · [Frontend setup](frontend/README.md) · [Virtual Edge Simulator](https://github.com/RagulJana991/LOCAL-IOT-VES)
 
-LocalIoTCloud lets teams register equipment, collect sensor readings, build live dashboards and investigate failures on their own infrastructure. A single server can host multiple organisations. Each organisation groups its devices by tenant, project and gateway.
+LocalIoTCloud lets teams manage fleets of devices, collect sensor readings and build live dashboards on their own infrastructure. Each organisation can group its equipment by tenant, project and gateway.
 
-**What happens when a gateway stays online but a sensor stops responding?** The platform tracks the two connections separately. An operator can see that the sensor link is down without a false zero appearing in the temperature history.
+**Phase 5A.3.2-F** adds snapshots, upgrades and rollback to [versioned device templates](docs/README.md#device-template-progress). Operators can preview a change on one device, apply it and restore the previous configuration while keeping the device's connection settings and sensor history.
+
+## Upgrade one printer
+
+Two 3D printers share a four-sensor template. Only one needs motor current and chamber temperature monitoring. The [upgrade regression test](backend/tests/test_phase5a3_2f_upgrades.py) shows how to change `VES-3DP-002` while keeping `VES-3DP-003` on its original version.
+
+| Action on the first printer | Active sensors | What changes |
+| --- | ---: | --- |
+| Preview v1.1.0 | 4 | The preview lists two new sensors without writing to the database. |
+| Apply v1.1.0 | 6 | The server saves a snapshot and adds `MOTOR_CURRENT` and `CHAMBER_TEMP`. |
+| Roll back to v1.0.0 | 4 | The two added sensors become inactive. Their records remain available. |
+| Apply v1.1.0 again | 6 | The server reactivates the original sensor IDs, keeping earlier readings linked to the same sensors. |
+
+[Run the test](backend/README.md#run-a-focused-test) with an in-memory database or inspect the [upgrade and rollback workflow](docs/phase5a3_2f_template_upgrades.md). The test covers server configuration. [Verifying new readings at the edge](docs/README.md#verify-the-edge-connection) requires a separate check on the gateway.
 
 ## Try the 3D printer example
 
-**Start at the edge.** The [Virtual Edge Simulator demo](https://github.com/RagulJana991/LOCAL-IOT-VES#run-the-printer-demo) lets you poll a 3D printer on your laptop. Inspect four sensor readings in the [dashboard capture](https://github.com/RagulJana991/LOCAL-IOT-VES/blob/main/docs/modbus-poll.png), then follow the server-side example below. The local demo runs without a cloud account and leaves the delivery queue empty.
+The [Virtual Edge Simulator demo](https://github.com/RagulJana991/LOCAL-IOT-VES#run-the-printer-demo) lets you poll a 3D printer on your laptop. Inspect four sensor readings in the [dashboard capture](https://github.com/RagulJana991/LOCAL-IOT-VES/blob/main/docs/modbus-poll.png), then follow the server-side example below. The local demo runs without a cloud account and leaves the delivery queue empty.
 
-The [Modbus TCP regression test](backend/tests/test_phase5_modbus_tcp.py) follows a printer's nozzle temperature from a register mapping to a worker. You can inspect the scenario without hardware or an account.
+A gateway can stay online even when its printer stops responding. The [Modbus TCP regression test](backend/tests/test_phase5_modbus_tcp.py) shows how the server keeps a failed read from appearing as a real zero in the temperature history.
 
 | Scenario | What the server sees | Expected result |
 | --- | --- | --- |
@@ -51,9 +64,8 @@ An HTTP `202 Accepted` response means the API accepted the reading for processin
 | Enrollment | [Token-based registration](backend/app/modules/device_provisioning/api/enrollment_router.py), with [pending device and retry checks](backend/tests/test_phase5a3_1_enrollment.py) |
 | Industrial monitoring | [Register mappings](backend/app/modules/sensors/schemas/sensor.py), [device profiles and connection state](backend/app/modules/devices/api/device_config_router.py) |
 | Data and operations | [Live charts](frontend/src/features/telemetry/components/DeviceLiveTelemetryTab.tsx), [dashboard builder](frontend/src/pages/DashboardBuilder.tsx), [rules](backend/app/modules/rules/engine/runner.py) and [report exports](backend/app/modules/reports/api/reports_router.py) |
-| Reusable templates | [Versioned templates](backend/app/modules/device_templates/models/device_template_version.py), [sensor definitions](backend/app/modules/device_templates/models/device_template_sensor.py) and [assignment history](backend/app/modules/device_templates/models/device_template_assignment.py) |
-
-**Public code through Phase 5A.3.2-B.** This snapshot contains the template database layer. Later local work includes the template API, management screens and configuration previews. The [progress notes](docs/README.md#device-template-progress) distinguish those changes from the code in this checkout and identify the remaining edge synchronization work.
+| Device templates | [31 API operations](backend/app/modules/device_templates/api/router.py), [template library](frontend/src/pages/DeviceTemplateLibraryPage.tsx), [version comparison](frontend/src/pages/DeviceTemplateComparePage.tsx) and [configuration inheritance](backend/app/modules/device_templates/services/inheritance_engine.py) |
+| Configuration recovery | [Snapshot model](backend/app/modules/device_templates/models/device_template_snapshot.py), [upgrade and rollback engine](backend/app/modules/device_templates/services/upgrade_engine.py) and [configuration history](frontend/src/features/device-templates/components/TemplateConfigurationHistory.tsx) |
 
 ## Start exploring
 
